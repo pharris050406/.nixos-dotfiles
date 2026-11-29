@@ -6,6 +6,7 @@
     rmpc
     dlmusic
     ffmpeg
+	mpv
   ];
 
   services.mpd = {

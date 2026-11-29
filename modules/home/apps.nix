@@ -16,7 +16,12 @@
 
     libreoffice
     blender-luxcore
+
+	#gameing
     steam
     ksa
+	(pkgs.prismlauncher.override {
+      jdks = with pkgs; [ jdk25 jdk21 jdk17 ];
+    })
   ];
 }
