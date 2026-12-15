@@ -1,0 +1,70 @@
+# nightvision — lift the shadows so dark scenes in games are readable.
+#
+#   nightvision toggle | up | down | reset
+#
+# Talks to wl-gammarelay-rs over D-Bus. The daemon owns the gamma ramps for
+# the whole session, so nothing gets killed and relaunched (the old gammastep
+# script's race) and every change lands instantly.
+#
+# The ramp is out = in^γ: γ < 1 brightens the darks while leaving white at
+# white, γ = 1 is normal. "up" = stronger night vision = lower γ.
+
+svc=(rs.wl-gammarelay / rs.wl.gammarelay)
+state=${XDG_STATE_HOME:-$HOME/.local/state}/nightvision
+default=0.55
+step=0.05
+strongest=0.20
+weakest=0.95
+
+if ! busctl --user status rs.wl-gammarelay >/dev/null 2>&1; then
+  echo "nightvision: wl-gammarelay-rs isn't running (systemctl --user status wl-gammarelay)" >&2
+  exit 1
+fi
+
+get()   { busctl --user get-property "${svc[@]}" Gamma | awk '{print $2}'; }
+apply() { busctl --user set-property "${svc[@]}" Gamma d "$1"; }
+level() { cat "$state" 2>/dev/null || echo "$default"; }
+is_on() { awk -v g="$(get)" 'BEGIN { exit !(g < 0.999) }'; }
+
+notify() {
+  notify-send -t 1200 -a nightvision \
+    -h string:x-canonical-private-synchronous:nightvision \
+    "Night vision" "$1" || true
+}
+
+# nudge LEVEL DELTA -> clamped, 2-decimal result
+nudge() {
+  awk -v l="$1" -v d="$2" -v lo="$strongest" -v hi="$weakest" \
+    'BEGIN { l += d; if (l < lo) l = lo; if (l > hi) l = hi; printf "%.2f", l }'
+}
+
+mkdir -p "$(dirname "$state")"
+
+case ${1:-} in
+  toggle)
+    if is_on; then
+      apply 1
+      notify "off"
+    else
+      apply "$(level)"
+      notify "on  (γ $(level))"
+    fi
+    ;;
+  up | down)
+    if [ "$1" = up ]; then d=-$step; else d=$step; fi
+    # first press while off just turns it on at the saved level
+    if is_on; then new=$(nudge "$(level)" "$d"); else new=$(level); fi
+    echo "$new" >"$state"
+    apply "$new"
+    notify "γ $new"
+    ;;
+  reset)
+    rm -f "$state"
+    apply 1
+    notify "off (level reset to $default)"
+    ;;
+  *)
+    echo "usage: nightvision toggle|up|down|reset" >&2
+    exit 1
+    ;;
+esac
