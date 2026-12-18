@@ -17,6 +17,7 @@
     libreoffice
     blender-luxcore
 	qbittorrent
+	(callPackage ../../pkgs/helium.nix { })
     #gameing
     steam
     ksa
