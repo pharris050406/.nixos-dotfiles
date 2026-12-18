@@ -1,5 +1,8 @@
 # Music: mpd + clients, MPRIS, syncthing to p-bsd.
-{ config, pkgs, ... }:
+{ config, pkgs, inputs, ... }:
+let
+  spotx = pkgs.extend inputs.spotx-nix.overlays.default;
+in
 {
   home.packages = with pkgs; [
     mpc
@@ -7,6 +10,7 @@
     dlmusic
     ffmpeg
     mpv
+	spotx.spotify-spotx
   ];
 
   services.mpd = {
