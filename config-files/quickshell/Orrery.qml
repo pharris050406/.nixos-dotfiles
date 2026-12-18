@@ -122,7 +122,7 @@ Item {
     }
     Text {
         x: orrery.starX + 8
-        y: orrery.cy - height - 2
+        y: Math.max(0, orrery.cy - height - 2)   // stay inside short bars
         text: orrery.spectral
         color: orrery.starColor
         font { family: orrery.theme.fontFamily; pixelSize: orrery.theme.fontSize - 4; bold: true }
@@ -220,7 +220,7 @@ Item {
             Text {
                 visible: world.exists
                 x: world.cx + world.r + 1
-                y: orrery.cy - world.r - height + 4
+                y: Math.max(0, orrery.cy - world.r - height + 4)
                 text: world.index + 1
                 color: world.urgent ? orrery.theme.accent6
                      : world.focused ? orrery.theme.foreground : orrery.label
