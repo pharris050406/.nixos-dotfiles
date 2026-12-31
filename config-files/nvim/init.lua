@@ -114,7 +114,7 @@ vim.keymap.set('n', '<leader>b', builtin.buffers, {desc = 'Telescope buffers'})
 
 
 vim.keymap.set('n', '<leader>cd', ":Ex<CR>")
-vim.lsp.enable({"lua_ls", "tinymist", "clangd", "emmet_language_server" })
+vim.lsp.enable({"lua_ls", "tinymist", "clangd", "emmet_language_server", "nil_ls", "html", "cssls", "ts_ls" })
 local runners = {
 	cpp  = "c++ -std=c++23 -Wall -Wextra -g {file} -o {out} && {out}",
 	c    = "cc -std=c17 -Wall -Wextra -g {file} -o {out} && {out}",

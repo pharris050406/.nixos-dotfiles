@@ -44,6 +44,8 @@
 
   services.flatpak.enable = true;
 
+  services.tailscale.enable = true;
+
   fonts.packages = with pkgs; [
     nerd-fonts.jetbrains-mono
     twitter-color-emoji

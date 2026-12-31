@@ -10,6 +10,10 @@
     tinymist
     emmet-language-server
 
+	nil
+	vscode-langservers-extracted
+	typescript-language-server
+
     # VSCode inside an FHS sandbox so PlatformIO's downloaded toolchains run
     (vscode.fhsWithPackages (ps: with ps; [ python3 ]))
   ];
