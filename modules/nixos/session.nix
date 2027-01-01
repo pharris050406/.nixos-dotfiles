@@ -34,6 +34,10 @@
   xdg.portal = {
     enable = true;
     wlr.enable = true;
+	wlr.settings.screencast = {
+      chooser_type = "dmenu";
+      chooser_cmd = "${pkgs.wmenu}/bin/wmenu -l 10 -p 'Share:'";
+    };
     extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
     config.common = {
       default = [ "gtk" ];
