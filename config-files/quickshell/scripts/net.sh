@@ -1,6 +1,7 @@
 #!/bin/sh
 # Prints   iface|ping_ms   for the bar. Empty iface = no default route
-# (offline), ping_ms = -1 when nothing answered.
+# (offline), ping_ms = -1 when nothing answered, or - when pings are blocked
+# but the internet works (some campus and hotel Wi-Fi).
 #
 # Kept cheap for battery: every 2 s it only checks whether the route changed,
 # by reading /proc/net/route with shell builtins. It pings every 10 s, or right
@@ -32,6 +33,7 @@ while :; do
         if [ -n "$R" ]; then
             # iputils: -W is the reply timeout in seconds
             ms=$(ping -n -c 1 -W 1 "$PING_HOST" 2>/dev/null | sed -n 's/.*time=\([0-9.]*\).*/\1/p')
+            [ -z "$ms" ] && nc -z -w 1 "$PING_HOST" 443 2>/dev/null && ms=-
         fi
         printf '%s|%s\n' "${R%% *}" "${ms:--1}" || exit 0   # bar reloaded: stop
     fi

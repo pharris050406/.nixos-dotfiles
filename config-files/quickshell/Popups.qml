@@ -65,8 +65,6 @@ PanelWindow {
     IpcHandler {
         target: "dnd"
         function toggle(): void { popups.toggle(); }
-        function on(): void { if (!popups.dnd) popups.toggle(); }
-        function off(): void { if (popups.dnd) popups.toggle(); }
     }
 
     anchors { top: true; right: true }

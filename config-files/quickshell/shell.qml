@@ -1,9 +1,10 @@
 import QtQuick
 import Quickshell
 import Quickshell.I3
+import Quickshell.Io
 import Quickshell.Wayland
 
-//  1 [2]     5            1:23 / 5:18   Title - Artist     00:48 sat 2 jan  dnd 2     ping  12 ms  vol  45%  cpu  3%  mem  7%  bat 83%
+//  1 [2]     5            1:23 / 5:18   Title - Artist     00:48 sat 2 jan  dnd 2  awake     ping  12 ms  vol  45%  cpu  3%  mem  7%  bat 83%
 //  ━━━━━━━━━━━━━━━━━━━━━━━
 // Black and white, with grey for whatever is off. Inverted means "look here": the focused workspace, and
 // any readout that's in trouble (cpu or memory pinned, offline, low battery).
@@ -182,6 +183,23 @@ PanelWindow {
         name: "dnd"
         value: popups.held > 0 ? popups.held : ""
         MouseArea { anchors.fill: parent; onClicked: popups.toggle() }
+    }
+
+    // ---------------- stay awake ----------------
+    // $mod+i: no idle lock, screen-off or suspend until you turn it off (same
+    // key, or click "awake"). Closing the lid and $mod+Escape still lock.
+    // Off again after the bar restarts.
+    property bool awake: false
+    IdleInhibitor { window: bar; enabled: bar.awake }
+    IpcHandler {
+        target: "awake"
+        function toggle(): void { bar.awake = !bar.awake; }
+    }
+    Field {
+        visible: bar.awake
+        anchors { left: clock.right; leftMargin: 76 }     // clear of "dnd 99"
+        name: "awake"
+        MouseArea { anchors.fill: parent; onClicked: bar.awake = false }
     }
 
     // ---------------- readouts ----------------

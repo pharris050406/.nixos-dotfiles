@@ -1,11 +1,13 @@
 final: prev: {
   dlmusic = final.callPackage ./dlmusic { };
-  ksa = final.callPackage ./ksa.nix { };
-  blender-luxcore = final.callPackage ./blender-luxcore.nix { };
   sinkvol = final.callPackage ./sinkvol { };
   lockscreen = final.callPackage ./lockscreen { };
   nightvision = final.callPackage ./nightvision { };
   nightlight = final.callPackage ./nightlight { };
+
+  # not installed right now; add the name to modules/home/apps.nix to bring one back
+  ksa = final.callPackage ./ksa.nix { };
+  blender-luxcore = final.callPackage ./blender-luxcore.nix { };
 
   # wmenu in black and white everywhere it's used (the screen share
   # prompt, the menu script's fallback). Flags given later still win.

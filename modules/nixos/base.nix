@@ -31,7 +31,7 @@
   # nmcli / nmtui
   networking.networkmanager = {
     enable = true;
-    wifi.macAddress = "random";
+    wifi.macAddress = "stable"; # made up, but always the same one on a given network
     wifi.scanRandMacAddress = true;
   };
   services.mullvad-vpn.enable = true;

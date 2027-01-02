@@ -128,9 +128,8 @@ bindsym Shift+Print exec sh -c 'f=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-
 
 bindsym $mod+Escape exec lockscreen
 bindsym $mod+n exec nightlight
+bindsym $mod+i exec qs ipc call awake toggle
 for_window [all] inhibit_idle fullscreen
-
-
 
 # ---------------- window rules ----------------
 for_window [class="Terraria.bin.x86_64"] floating enable, fullscreen enable

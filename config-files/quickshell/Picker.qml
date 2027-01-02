@@ -114,6 +114,9 @@ PanelWindow {
 
     SocketServer {
         id: server
+        // Lets a config reload hand the socket over. Without it the old copy of
+        // the bar deletes the new one's socket on its way out.
+        reloadableId: "menu"
         active: true
         path: picker.socketPath
         handler: Socket {

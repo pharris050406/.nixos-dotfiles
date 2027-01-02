@@ -41,6 +41,20 @@
     initContent = ''
             bindkey -e                # emacs keys, even if $EDITOR is vim
 
+            # ctrl or alt + arrows move by word, + backspace/delete remove one.
+            # A / ends a word, so paths go one folder at a time.
+            WORDCHARS=''${WORDCHARS//\//}
+            for m in 3 5; do          # 3 = alt, 5 = ctrl
+              bindkey "^[[1;''${m}D" backward-word
+              bindkey "^[[1;''${m}C" forward-word
+              bindkey "^[[3;''${m}~" kill-word
+            done
+            unset m
+            bindkey '^H' backward-kill-word      # ctrl+backspace
+            bindkey '^[[H' beginning-of-line     # home
+            bindkey '^[[F' end-of-line           # end
+            bindkey '^[[3~' delete-char          # delete
+
             # dir in bold; the % is inverted when the last command failed
             PROMPT='%B%~%b %(?.%#.%S%#%s) '
 

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 
 // Network state from scripts/net.sh, which prints   iface|ping_ms
+// (-1 = no answer, - = pings are blocked but the internet works).
 // The address and speeds are only looked up while `watching` (the bar sets it
 // while you hover the ping), so they cost nothing the rest of the time.
 Singleton {
@@ -26,8 +27,8 @@ Singleton {
                 var p = data.trim().split("|");
                 if (p.length !== 2) return;
                 net.iface = p[0];
-                net.ping = p[1] === "" ? -1 : Number(p[1]);
-                net._missed = net.iface !== "" && net.ping < 0 ? net._missed + 1 : 0;
+                net.ping = p[1] === "-" ? -1 : Number(p[1]);
+                net._missed = net.iface !== "" && p[1] === "-1" ? net._missed + 1 : 0;
                 net._heard = true;
             }
         }

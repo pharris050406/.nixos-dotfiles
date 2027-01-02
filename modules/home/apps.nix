@@ -15,20 +15,11 @@
     ))
 
     libreoffice
-    blender-luxcore
     qbittorrent
     (callPackage ../../pkgs/helium.nix { })
 
     #gameing
     steam
-    ksa
-    (pkgs.prismlauncher.override {
-      jdks = with pkgs; [
-        jdk25
-        jdk21
-        jdk17
-      ];
-    })
     vesktop
   ];
   # PDFs ($mod+z picks one from ~/Documents). Ctrl+R flips the page to
