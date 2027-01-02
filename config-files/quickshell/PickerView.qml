@@ -42,7 +42,12 @@ Item {
     readonly property int shown: Math.min(results.length, 500)
     property var visibleResults: []
 
-    function reset(prompt, ci, rows) {
+    // Which leading part of each row is grey: "path" everything up to the last
+    // slash, "label" a "Word: " at the front, "" nothing.
+    property string dimming: ""
+
+    function reset(prompt, ci, rows, dimming) {
+        view.dimming = dimming;
         // Empty the list before the arrays it points into, or its rows would
         // briefly look up items that are gone.
         visibleResults = []; results = [];
@@ -110,12 +115,19 @@ Item {
 
     // Item text with every typed word underlined where it first occurs.
     function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
-    function markup(i) {
+    function markup(i, selected) {
         var text = _items[i], h = _hay[i];
         if (text === undefined) return "";
+        // plain while selected: the row is inverted then
+        var lead = selected ? null : dimming === "path" ? /^.*\//.exec(text) : dimming === "label" ? /^\w+: /.exec(text) : null;
+        var cut = lead ? lead[0].length : 0;
+        var part = (a, b) => {
+            var m = Math.max(a, Math.min(b, cut));
+            return (m > a ? "<font color=\"" + Theme.dim + "\">" + esc(text.slice(a, m)) + "</font>" : "") + esc(text.slice(m, b));
+        };
         var typed = input.text;
         var words = (caseInsensitive ? typed.toLowerCase() : typed).split(/\s+/).filter(w => w !== "");
-        if (words.length === 0) return esc(text);
+        if (words.length === 0) return part(0, text.length);
         var spans = [];
         for (var k = 0; k < words.length; k++) {
             var at = h.indexOf(words[k]);
@@ -126,10 +138,10 @@ Item {
         for (var s = 0; s < spans.length; s++) {
             var a = Math.max(spans[s][0], pos), b = spans[s][1];
             if (b <= pos) continue;
-            out += esc(text.slice(pos, a)) + "<u>" + esc(text.slice(a, b)) + "</u>";
+            out += part(pos, a) + "<u>" + part(a, b) + "</u>";
             pos = b;
         }
-        return out + esc(text.slice(pos));
+        return out + part(pos, text.length);
     }
 
     FontMetrics { id: fm; font.family: Theme.family; font.pixelSize: Theme.size }
@@ -205,6 +217,7 @@ Item {
                 id: count
                 anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                 text: view.loading ? "" : view.query === "" ? view._items.length : view.results.length + " / " + view._items.length
+                color: Theme.dim
             }
         }
 
@@ -217,6 +230,7 @@ Item {
             verticalAlignment: Text.AlignVCenter
             visible: list.count === 0 && !view.loading
             text: view.query === "" ? "nothing to pick from" : "no match"
+            color: Theme.dim
         }
 
         ListView {
@@ -243,7 +257,7 @@ Item {
 
                 Label {
                     anchors { left: parent.left; leftMargin: 10; right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter }
-                    text: view.markup(row.modelData)
+                    text: view.markup(row.modelData, row.selected)
                     textFormat: Text.StyledText
                     elide: Text.ElideRight
                     color: row.selected ? Theme.bg : Theme.fg

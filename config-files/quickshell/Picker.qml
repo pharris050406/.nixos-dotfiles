@@ -7,7 +7,7 @@ import Quickshell.Wayland
 // list into scripts/menu, which takes wmenu's flags and prints the choice.
 //
 // Under the hood it's a Unix socket at $XDG_RUNTIME_DIR/qs-menu.sock.
-// A client sends   <prompt> TAB <"i" for case-insensitive> TAB <rows> 0x1D
+// A client sends   <prompt> TAB <"i" for case-insensitive> TAB <rows> TAB <what to grey> 0x1D
 //                  <items, one per line> 0x1D
 // and gets back the chosen line, or nothing if it was cancelled.
 // The panel appears once the list is in, already at its final size, so it
@@ -46,7 +46,7 @@ PanelWindow {
         if (client && client !== sock) finish(null);       // a newer request wins
         var f = header.split("\t");
         client = sock;
-        view.reset(f[0] || "", (f[1] || "").indexOf("i") >= 0, parseInt(f[2]) || 0);
+        view.reset(f[0] || "", (f[1] || "").indexOf("i") >= 0, parseInt(f[2]) || 0, f[3] || "");
         showSoon.restart();
     }
 

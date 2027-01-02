@@ -5,7 +5,7 @@ import Quickshell.Wayland
 
 //  1 [2]     5            1:23 / 5:18   Title - Artist     00:48 sat 2 jan  dnd 2     ping  12 ms  vol  45%  cpu  3%  mem  7%  bat 83%
 //  ━━━━━━━━━━━━━━━━━━━━━━━
-// Black and white. Inverted means "look here": the focused workspace, and
+// Black and white, with grey for whatever is off. Inverted means "look here": the focused workspace, and
 // any readout that's in trouble (cpu or memory pinned, offline, low battery).
 // The line along the bottom is the song; click it to seek.
 //
@@ -45,7 +45,7 @@ PanelWindow {
                     visible: space.ws !== undefined
                     anchors.centerIn: parent
                     text: space.index + 1
-                    color: space.focused ? Theme.bg : Theme.fg
+                    color: space.focused ? Theme.bg : space.ws && space.ws.urgent ? Theme.fg : Theme.dim
                     font.bold: space.focused
                 }
                 MouseArea {
@@ -70,6 +70,8 @@ PanelWindow {
         anchors { left: spaces.right; leftMargin: 12; right: clock.left; rightMargin: 24; verticalCenter: parent.verticalCenter }
         height: Theme.size + 5
 
+        readonly property color ink: Media.playing ? Theme.fg : Theme.dim
+
         // seconds -> "1:23" or "1:02:03"
         function stamp(sec) {
             var s = Math.max(0, Math.floor(sec)), h = Math.floor(s / 3600);
@@ -77,7 +79,7 @@ PanelWindow {
             return h > 0 ? h + ":" + mm.padStart(2, "0") + ":" + ss : mm + ":" + ss;
         }
 
-        // Elapsed / total: bare while playing, boxed while paused. Its place is
+        // Elapsed / total. Time, title and line all go grey while paused. Its place is
         // wide enough for 59:59 / 59:59, so titles always start at the same
         // spot; only tracks over an hour need more.
         Item {
@@ -87,19 +89,13 @@ PanelWindow {
                 song.tick; Media.moved;
                 return now.stamp(Media.estimate()).padStart(total.length);
             }
-            width: cell.advanceWidth * (Media.length >= 3600 ? 17 : 13) + 18
+            width: cell.advanceWidth * (Media.length >= 3600 ? 17 : 13) + 14
             height: parent.height
             TextMetrics { id: cell; text: "0"; font { family: Theme.family; pixelSize: Theme.size } }
-            Rectangle {
-                width: stampText.implicitWidth + 10
-                height: parent.height
-                color: Theme.bg
-                border { width: Media.playing ? 0 : 1; color: Theme.fg }
-                Label {
-                    id: stampText
-                    anchors.centerIn: parent
-                    text: clockwork.elapsed + (clockwork.total !== "" ? " / " + clockwork.total : "")
-                }
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                Label { text: clockwork.elapsed; color: now.ink }
+                Label { visible: clockwork.total !== ""; text: " / " + clockwork.total; color: now.ink }
             }
         }
         // A title that doesn't fit before the clock rests at its start for a few
@@ -127,6 +123,7 @@ PanelWindow {
                     width: title.overflows && !scroll.running ? title.room : title.full
                     elide: Text.ElideRight
                     text: Media.track
+                    color: now.ink
                 }
                 // A second copy follows the first. After one lap it sits exactly
                 // where the first one started, so going back to 0 can't be seen.
@@ -217,6 +214,7 @@ PanelWindow {
             name: "vol"
             value: !Audio.ready ? "  --" : Audio.muted ? "mute" : String(Audio.volume).padStart(3) + "%"
             hot: flash.running
+            off: Audio.ready && Audio.muted
             Timer { id: flash; interval: 900 }
             Connections {
                 target: Audio
@@ -264,13 +262,7 @@ PanelWindow {
                 song.tick; Media.moved;               // re-read the playhead when either changes
                 return song.visible ? Math.round(song.width * Media.estimate() / Media.length) : 0;
             }
-            color: Theme.fg
-            clip: true
-            // dashed while paused
-            Repeater {
-                model: Media.playing ? 0 : Math.ceil(song.width / 12)
-                Rectangle { required property int index; x: 7 + 12 * index; width: 5; height: 3; color: Theme.bg }
-            }
+            color: now.ink
         }
         MouseArea {
             id: seek

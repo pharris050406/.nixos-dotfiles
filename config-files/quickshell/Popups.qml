@@ -204,7 +204,7 @@ PanelWindow {
                             id: app
                             anchors.right: parent.right
                             text: card.n ? card.n.appName.toLowerCase() : ""
-                            color: card.ink
+                            color: card.critical ? Theme.bg : Theme.dim
                         }
                     }
                     Label {

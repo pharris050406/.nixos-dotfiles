@@ -5,6 +5,7 @@ final: prev: {
   sinkvol = final.callPackage ./sinkvol { };
   lockscreen = final.callPackage ./lockscreen { };
   nightvision = final.callPackage ./nightvision { };
+  nightlight = final.callPackage ./nightlight { };
 
   # wmenu in black and white everywhere it's used (the screen share
   # prompt, the menu script's fallback). Flags given later still win.

@@ -127,6 +127,7 @@ bindsym Print exec sh -c 'f=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).pn
 bindsym Shift+Print exec sh -c 'f=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-%S).png; mkdir -p ~/Pictures/Screenshots; grim - | satty --filename - --output-filename "$f" --initial-tool crop --copy-command wl-copy --early-exit'
 
 bindsym $mod+Escape exec lockscreen
+bindsym $mod+n exec nightlight
 for_window [all] inhibit_idle fullscreen
 
 

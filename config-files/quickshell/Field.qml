@@ -1,7 +1,7 @@
 import QtQuick
 
 // One readout on the right of the bar: a name and a bold value.
-// `hot` inverts it. Values are padded by whoever sets them, so a number
+// `hot` inverts it, `off` greys it. Values are padded by whoever sets them, so a number
 // gaining a digit doesn't shove its neighbours around.
 Rectangle {
     id: field
@@ -9,6 +9,8 @@ Rectangle {
     property string name: ""
     property string value: ""
     property bool hot: false
+    property bool off: false
+    readonly property color ink: hot ? Theme.bg : off ? Theme.dim : Theme.fg
 
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
     implicitWidth: row.implicitWidth + 10
@@ -22,12 +24,12 @@ Rectangle {
         Label {
             visible: text !== ""
             text: field.name
-            color: field.hot ? Theme.bg : Theme.fg
+            color: field.ink
         }
         Label {
             visible: text !== ""
             text: field.value
-            color: field.hot ? Theme.bg : Theme.fg
+            color: field.ink
             font.bold: true
         }
     }

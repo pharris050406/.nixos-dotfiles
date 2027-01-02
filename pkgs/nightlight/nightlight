@@ -1,0 +1,12 @@
+# nightlight — toggle a warm screen ($mod+n).
+#
+# Talks to wl-gammarelay-rs, like nightvision: that one only sets Gamma and
+# this one only sets Temperature, so they can both be on.
+
+night=3500 # kelvin; lower is warmer
+day=6500   # 6500 is neutral
+
+svc=(rs.wl-gammarelay / rs.wl.gammarelay)
+now=$(busctl --user get-property "${svc[@]}" Temperature | awk '{print $2}')
+if [ "$now" -lt "$day" ]; then to=$day; else to=$night; fi
+busctl --user set-property "${svc[@]}" Temperature q "$to"

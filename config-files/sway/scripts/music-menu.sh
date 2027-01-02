@@ -45,7 +45,7 @@ SELECTION=$(
   {
     cat "$HISTFILE"
     echo "$CURRENT_ITEMS"
-  } | awk 'NF && !seen[$0]++' | "$HOME/.config/quickshell/scripts/menu" -i -p music
+  } | awk 'NF && !seen[$0]++' | MENU_DIM=label "$HOME/.config/quickshell/scripts/menu" -i -p music
 )
 
 [ -z "$SELECTION" ] && exit 0

@@ -3,6 +3,7 @@
   imports = [
     ./base.nix
     ./session.nix
+    ./nightlight.nix
     ./dev.nix
   ];
 }

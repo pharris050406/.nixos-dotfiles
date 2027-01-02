@@ -5,6 +5,7 @@
 # Takes wmenu's flags, so in a script `wmenu` can simply become `menu`:
 #   -p PROMPT   shown before the input      -i   case-insensitive matching
 #   -l N        show at most N rows (default 12)
+#   MENU_DIM=path   grey out folders     MENU_DIM=label   grey out "Word: "
 #   -b -v -f -o -N -n -M -m -S -s           accepted and ignored
 # If the bar isn't running, it hands everything to wmenu instead (which
 # pkgs/default.nix makes black and white).
@@ -37,7 +38,7 @@ done
 case $prompt in *'	'*) prompt=$(printf '%s' "$prompt" | tr '\t' ' ') ;; esac
 
 out=$(
-    { printf '%s\t%s\t%s\035' "$prompt" "$ci" "$rows"; cat; printf '\035'; } |
+    { printf '%s\t%s\t%s\t%s\035' "$prompt" "$ci" "$rows" "$MENU_DIM"; cat; printf '\035'; } |
         nc -U "$SOCK" 2>/dev/null
 )
 [ -n "$out" ] || exit 1

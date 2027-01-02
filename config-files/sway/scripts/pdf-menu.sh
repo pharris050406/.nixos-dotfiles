@@ -16,7 +16,7 @@ all=$(find "$docs/" -mindepth 1 -name '.*' -prune -o \
 pick=$(
     { grep -Fxf <(printf '%s\n' "$all") "$hist"; printf '%s\n' "$all"; } |
         awk 'NF && !seen[$0]++' |
-        "$HOME/.config/quickshell/scripts/menu" -i -p pdf
+        MENU_DIM=path "$HOME/.config/quickshell/scripts/menu" -i -p pdf
 ) || exit 0
 
 file=$docs/$pick.pdf
