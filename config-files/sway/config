@@ -129,12 +129,7 @@ bindsym Shift+Print exec sh -c 'f=~/Pictures/Screenshots/$(date +%Y-%m-%d_%H-%M-
 bindsym $mod+Escape exec lockscreen
 for_window [all] inhibit_idle fullscreen
 
-bindsym $mod+t exec trace
-bindsym $mod+Ctrl+c exec trace -c
-bindsym $mod+Shift+t exec trace edit
 
-bindsym $mod+Shift+g exec ~/.config/sway/scripts/gauges.sh next
-bindsym $mod+Ctrl+g exec ~/.config/sway/scripts/gauges.sh reset
 
 # ---------------- window rules ----------------
 for_window [class="Terraria.bin.x86_64"] floating enable, fullscreen enable

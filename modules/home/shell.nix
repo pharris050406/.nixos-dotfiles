@@ -65,9 +65,9 @@
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
-    matchBlocks = {
-      "*".addKeysToAgent = "yes";
-      "server.pharris.io".proxyCommand = "${pkgs.cloudflared}/bin/cloudflared access ssh --hostname %h";
+    settings = {
+      "*".AddKeysToAgent = "yes";
+      "server.pharris.io".ProxyCommand = "${pkgs.cloudflared}/bin/cloudflared access ssh --hostname %h";
     };
   };
 

@@ -11,6 +11,7 @@ in
 {
   home.packages = with pkgs; [
     mpc
+    playerctl # media-ctl.sh, behind the media keys
     rmpc
     dlmusic
     ffmpeg
@@ -33,7 +34,6 @@ in
     '';
   };
   services.mpd-mpris.enable = true;
-  services.playerctld.enable = true;
 
   services.syncthing = {
     enable = true;

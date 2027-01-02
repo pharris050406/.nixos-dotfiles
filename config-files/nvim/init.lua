@@ -139,19 +139,6 @@ local runners = {
 	sh     = "sh {file}",
 }
 
--- vim.keymap.set("n", "<leader>r", function()
---   local cmd = runners[vim.bo.filetype]
---   if not cmd then
---     vim.notify("No runner for " .. vim.bo.filetype, vim.log.levels.WARN)
---     return
---   end
---
---   vim.cmd("write")
---   cmd = cmd:gsub("{file}", vim.fn.shellescape(vim.fn.expand("%:p")))
---          :gsub("{out}",  vim.fn.shellescape(vim.fn.expand("%:p:r")))
---    vim.cmd("botright 15split | terminal " .. cmd)
--- end, { desc = "Run current file" })
-
 local run = { win = nil, buf = nil }
 
 -- run `cmd` in a fresh terminal in the bottom pane (reused if still open)

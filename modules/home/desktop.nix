@@ -1,7 +1,6 @@
 # sway session: dotfiles, bar, cursor, xdg dirs.
 {
   config,
-  libs,
   pkgs,
   ...
 }:
@@ -13,7 +12,6 @@ in
   home.file.".config/quickshell".source = ../../config-files/quickshell;
   home.file.".config/nvim".source = ../../config-files/nvim;
   home.file.".config/foot".source = ../../config-files/foot;
-  xdg.configFile."trace/trace.qml".source = ../../config-files/trace/trace.qml;
 
   home.packages = with pkgs; [
     autotiling
@@ -26,7 +24,6 @@ in
     cliphist
     libnotify
     brightnessctl
-    trace
     sinkvol
   ];
 

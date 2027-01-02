@@ -15,10 +15,8 @@
     enable = true;
     powerOnBoot = true;
   };
-  hardware.logitech.wireless = {
-    enable = true;
-    enableGraphical = true; # installs solaar
-  };
+  hardware.logitech.wireless.enable = true;
+  programs.solaar.enable = true;
 
   # weekly: drop system generations older than 2 weeks, then delete what
   # nothing uses anymore; and deduplicate identical files as they're added

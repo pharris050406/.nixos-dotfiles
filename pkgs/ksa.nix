@@ -14,12 +14,12 @@ buildFHSEnv {
       vulkan-loader
       libGL
       glfw # harmless if KSA bundles its own
-      xorg.libX11
-      xorg.libXcursor
-      xorg.libXrandr
-      xorg.libXi
-      xorg.libXinerama
-      xorg.libXext
+      libx11
+      libxcursor
+      libxrandr
+      libxi
+      libxinerama
+      libxext
       libxkbcommon
       wayland
       icu

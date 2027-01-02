@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# gauges.sh — place 6 gauges in a centered, evenly spaced 2x3 grid (sway/SwayFX)
+# gauges.sh — place 6 gauges in a centered, evenly spaced 2x3 grid (sway)
 #
 #   gauges.sh calibrate   pick: Gauge button, yoke, top-left gauge, bottom-row height
 #   gauges.sh preview     hover each spot in order (no clicks) so you can check it

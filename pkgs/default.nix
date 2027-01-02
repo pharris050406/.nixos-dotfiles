@@ -1,13 +1,12 @@
 final: prev: {
   dlmusic = final.callPackage ./dlmusic { };
-  trace = final.callPackage ./trace { };
   ksa = final.callPackage ./ksa.nix { };
   blender-luxcore = final.callPackage ./blender-luxcore.nix { };
   sinkvol = final.callPackage ./sinkvol { };
   lockscreen = final.callPackage ./lockscreen { };
   nightvision = final.callPackage ./nightvision { };
 
-  # wmenu in black and white everywhere it's used (trace, the screen share
+  # wmenu in black and white everywhere it's used (the screen share
   # prompt, the menu script's fallback). Flags given later still win.
   wmenu = final.symlinkJoin {
     inherit (prev.wmenu) name meta;
