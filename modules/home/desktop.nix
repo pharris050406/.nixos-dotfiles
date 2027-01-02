@@ -80,7 +80,7 @@ in
         "audio/ogg"
         "audio/x-wav"
       ]
-      // open "helium.desktop" [
+      // open "firefox.desktop" [
         "text/html"
         "application/xhtml+xml"
         "x-scheme-handler/http"

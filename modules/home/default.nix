@@ -6,6 +6,7 @@
     ./lock.nix
     ./media.nix
     ./apps.nix
+    ./firefox.nix
   ];
 
   home.username = "p";
