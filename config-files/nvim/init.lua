@@ -11,6 +11,19 @@ vim.o.swapfile = false
 vim.o.completeopt = "menu,menuone,noinsert,noselect"
 vim.o.updatetime = 250
 vim.g.mapleader = " "
+
+-- Pure black background; the syntax colours stay whatever the colorscheme says.
+local function black()
+  for _, group in ipairs({ "Normal", "NormalFloat" }) do
+    local hl = vim.api.nvim_get_hl(0, { name = group, link = false })
+    hl.bg = 0x000000
+    vim.api.nvim_set_hl(0, group, hl)
+  end
+end
+vim.api.nvim_create_autocmd("ColorScheme", { callback = black })
+vim.api.nvim_create_autocmd("OptionSet", { pattern = "background", callback = black })
+black()
+
 vim.keymap.set('n', '<leader>o', ':update<CR> :source<CR>')
 vim.keymap.set('n', '<leader>w', ':write<CR>')
 vim.keymap.set('n', '<leader>q', ':quit<CR>')

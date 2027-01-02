@@ -6,7 +6,7 @@
 { pkgs, ... }:
 let
   lock = "${pkgs.lockscreen}/bin/lockscreen";
-  swaymsg = "${pkgs.swayfx}/bin/swaymsg";
+  swaymsg = "${pkgs.sway}/bin/swaymsg";
 in
 {
   home.packages = [ pkgs.lockscreen ];
@@ -15,34 +15,35 @@ in
   programs.swaylock = {
     enable = true;
     settings = {
-      color = "181825";
+      color = "000000";
       font = "JetBrainsMono Nerd Font";
       indicator-radius = 90;
       indicator-thickness = 3;
       ignore-empty-password = true;
       show-failed-attempts = true;
 
-      inside-color = "00000000";
-      inside-clear-color = "00000000";
-      inside-ver-color = "00000000";
-      inside-wrong-color = "00000000";
+      # a white ring; keys cut notches in it; it fills in when the password's wrong
+      inside-color = "000000";
+      inside-clear-color = "000000";
+      inside-ver-color = "000000";
+      inside-wrong-color = "ffffff";
       line-color = "00000000";
       line-clear-color = "00000000";
       line-ver-color = "00000000";
       line-wrong-color = "00000000";
       separator-color = "00000000";
 
-      ring-color = "585b70";
-      ring-clear-color = "e5c890";
-      ring-ver-color = "8caaee";
-      ring-wrong-color = "e78284";
-      key-hl-color = "a6d189";
-      bs-hl-color = "e78284";
+      ring-color = "ffffff";
+      ring-clear-color = "ffffff";
+      ring-ver-color = "ffffff";
+      ring-wrong-color = "ffffff";
+      key-hl-color = "000000";
+      bs-hl-color = "000000";
 
-      text-color = "cdd6f4";
-      text-clear-color = "e5c890";
-      text-ver-color = "8caaee";
-      text-wrong-color = "e78284";
+      text-color = "ffffff";
+      text-clear-color = "ffffff";
+      text-ver-color = "ffffff";
+      text-wrong-color = "000000";
     };
   };
 

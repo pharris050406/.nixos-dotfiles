@@ -3,9 +3,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
-import "Lib.js" as Lib
 
-// The lock screen: tonight's sky, the time, and a row of segments to type into.
+// The lock screen: the time, the date, and a row of segments to type into.
 // Started by the `lockscreen` script as its own process,
 //     quickshell -p ~/.config/quickshell/lock.qml
 // so nothing in the bar can affect it, and it costs nothing until you lock.
@@ -18,17 +17,9 @@ import "Lib.js" as Lib
 //    (PAM service "quickshell-lock", set up in modules/nixos/session.nix).
 //  * The password is never drawn, logged or passed as a process argument. It
 //    lives in memory from typing until it's handed to PAM, then it's cleared.
-//    The input shows a blip per key at a random spot, so not even its length shows.
+//    Each key makes a random segment jump, so not even its length shows.
 ShellRoot {
     id: root
-
-    // Same place as the bar's shell.qml, for the sky.
-    readonly property real latitude: 34.05
-    readonly property real longitude: -118.25
-
-    Theme { id: pal }
-    readonly property color label: Lib.mix(pal.foreground, pal.muted, 0.5)
-    readonly property color edge: Lib.mix(pal.muted, pal.barColor, 0.35)
 
     // ---------------- state for the lockscreen script ----------------
     // "locked" once the compositor confirms every screen is covered (the
@@ -137,26 +128,9 @@ ShellRoot {
 
         WlSessionLockSurface {
             id: surface
-            color: pal.background
+            color: Theme.bg
 
-            // The sky loads once the screen is already locked, so locking is
-            // never held up by it. No meteors, and a redraw every 2 minutes.
-            Loader {
-                anchors.fill: parent
-                active: lock.secure
-                asynchronous: true
-                sourceComponent: SkyView {
-                    theme: pal
-                    latitude: root.latitude
-                    longitude: root.longitude
-                    meteors: false
-                    refreshMs: 120000
-					interactive: false
-                }
-            }
-            Rectangle { anchors.fill: parent; color: pal.background; opacity: 0.45 }
-
-            // The sky is just a picture here: swallow every click, scroll and hover.
+            // Swallow every click, scroll and hover.
             MouseArea {
                 anchors.fill: parent
                 hoverEnabled: true
@@ -189,53 +163,55 @@ ShellRoot {
                 anchors.centerIn: parent
                 spacing: 10
 
-                Text {
+                Label {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Qt.formatDateTime(root.now, "HH:mm")
-                    color: pal.foreground
-                    font { family: pal.fontFamily; pixelSize: pal.fontSize * 7; weight: Font.Light }
+                    font { pixelSize: Theme.size * 7; weight: Font.Light }
                 }
-                Text {
+                Label {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: Qt.formatDateTime(root.now, "dddd · d MMMM").toUpperCase()
-                    color: root.label
-                    font { family: pal.fontFamily; pixelSize: pal.fontSize - 1; letterSpacing: 3 }
+                    text: Qt.formatDateTime(root.now, "dddd d MMMM").toLowerCase()
                 }
 
-                Item { width: 1; height: 28 }
+                Item { width: 1; height: 24 }
 
-                // Input: a row of segments. Each key lights one at random (never
-                // showing the length); the whole row turns yellow while checking,
-                // red when the password is wrong, green as it opens.
+                // Hairlines while empty, solid once there's something typed. Each
+                // key makes one jump at random; a deletion makes one drop out.
                 Row {
-                    id: segments
                     anchors.horizontalCenter: parent.horizontalCenter
                     spacing: 4
-                    readonly property color rest: root.phase === "checking" ? pal.accent4
-                        : root.phase === "denied" || root.phase === "error" ? pal.accent6
-                        : root.phase === "open" ? pal.accent3
-                        : root.buffer !== "" ? Lib.mix(pal.muted, pal.foreground, 0.25)
-                        : root.edge
+                    height: 11
                     Repeater {
                         model: root.blips
                         Rectangle {
                             required property int index
+                            readonly property bool hit: index === root.blip
+                            anchors.verticalCenter: parent.verticalCenter
                             width: 14
-                            height: 3
-                            color: index === root.blip ? (root.blipBad ? pal.accent6 : pal.accent3) : segments.rest
+                            height: hit ? (root.blipBad ? 0 : 11) : root.buffer !== "" || root.phase === "checking" ? 3 : 1
+                            color: Theme.fg
                         }
                     }
                 }
 
-                Text {
-                    visible: root.note !== ""
+                // Always takes up its line, so nothing moves when it speaks.
+                Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 300
-                    wrapMode: Text.Wrap
-                    horizontalAlignment: Text.AlignHCenter
-                    text: root.note
-                    color: root.phase === "error" ? pal.accent6 : root.label
-                    font { family: pal.fontFamily; pixelSize: pal.fontSize - 2 }
+                    readonly property bool bad: root.phase === "denied" || root.phase === "error"
+                    width: word.width + 16
+                    height: word.height + 6
+                    color: bad ? Theme.fg : Theme.bg
+                    Label {
+                        id: word
+                        anchors.centerIn: parent
+                        width: Math.min(implicitWidth, 300)
+                        wrapMode: Text.Wrap
+                        horizontalAlignment: Text.AlignHCenter
+                        color: parent.bad ? Theme.bg : Theme.fg
+                        text: root.phase === "checking" ? "checking"
+                            : root.note !== "" ? root.note
+                            : root.phase === "denied" ? "wrong password" : ""
+                    }
                 }
             }
         }

@@ -1,9 +1,9 @@
 # Graphical session: autologin into sway, audio, portals, fonts.
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
   programs.sway = {
     enable = true;
-    package = pkgs.swayfx;
+    package = pkgs.sway;
     extraPackages = [ ]; # don't pull in the default foot/dmenu/swaylock set
   };
   security.pam.services.swaylock = { };
@@ -56,4 +56,32 @@
   ];
 
   environment.systemPackages = with pkgs; [ foot ];
+
+  # nmtui draws white on blue by default, which a black and white terminal
+  # turns into white on white.
+  environment.sessionVariables.NEWT_COLORS = lib.concatStringsSep " " [
+    "root=white,black"
+    "roottext=white,black"
+    "helpline=white,black"
+    "window=white,black"
+    "border=white,black"
+    "shadow=black,black"
+    "title=white,black"
+    "label=white,black"
+    "textbox=white,black"
+    "acttextbox=black,white"
+    "checkbox=white,black"
+    "actcheckbox=black,white"
+    "entry=white,black"
+    "disentry=white,black"
+    "listbox=white,black"
+    "actlistbox=black,white"
+    "sellistbox=white,black"
+    "actsellistbox=black,white"
+    "button=white,black"
+    "actbutton=black,white"
+    "compactbutton=black,white"
+    "emptyscale=white,black"
+    "fullscale=black,white"
+  ];
 }

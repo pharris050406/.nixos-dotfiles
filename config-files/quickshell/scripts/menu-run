@@ -1,7 +1,7 @@
 #!/bin/sh
-# dfmenu-run: wmenu-run, in the bar's picker. Lists every program on $PATH
+# menu-run: wmenu-run, in the bar's picker. Lists every program on $PATH
 # (most recently launched first) and runs the one you pick. Shift+Enter runs
-# exactly what you typed, arguments and all. Extra flags go to dfmenu.
+# exactly what you typed, arguments and all. Extra flags go to menu.
 #
 # The program list comes from a cache, so the menu doesn't wait on a scan of
 # $PATH. The cache is rebuilt in the background after each use, so something
@@ -13,8 +13,8 @@
 
 here=${0%/*}
 state=${XDG_STATE_HOME:-$HOME/.local/state}
-cache=${XDG_CACHE_HOME:-$HOME/.cache}/dfmenu-run.list
-hist=$state/dfmenu-run-history
+cache=${XDG_CACHE_HOME:-$HOME/.cache}/menu-run.list
+hist=$state/menu-run-history
 
 scan() {
     ( IFS=:; for d in $PATH; do [ -d "$d" ] && ls "$d"; done ) 2>/dev/null |
@@ -23,6 +23,8 @@ scan() {
 
 [ -d "$state" ] || mkdir -p "$state"
 [ -d "${cache%/*}" ] || mkdir -p "${cache%/*}"
+# this used to be called dfmenu-run: bring its history along, once
+[ -e "$hist" ] || mv "$state/dfmenu-run-history" "$hist" 2>/dev/null
 [ -s "$cache" ] || scan                     # first run: build it now
 
 # The history lines worth keeping, newest first, no repeats: ones whose
@@ -42,7 +44,7 @@ valid_hist() {
 
 cmd=$(
     { valid_hist; cat "$cache"; } | awk 'NF && !seen[$0]++' |
-        "$here/dfmenu" -i -p launch "$@"
+        "$here/menu" -i -p run "$@"
 )
 ( scan & )                                  # refresh for next time, detached
 
@@ -56,8 +58,8 @@ while [ $# -gt 0 ]; do
 done
 if [ $# -eq 0 ] || ! command -v "$1" >/dev/null 2>&1; then
     command -v notify-send >/dev/null 2>&1 &&
-        notify-send -a launch -h string:x-canonical-private-synchronous:launch \
-            "launch" "${1:-$cmd}: no such program"
+        notify-send -a run -h string:x-canonical-private-synchronous:run \
+            "no such program" "${1:-$cmd}"
     exit 1
 fi
 

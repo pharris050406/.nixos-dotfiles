@@ -9,14 +9,13 @@ import Quickshell.Services.Pipewire
 //
 //   volume        0..100 (can read above 100 if something else boosted it)
 //   muted
-//   dragging      set by the gain slider while it's held
 //   setVolume(v)  clamped to 0..100, or to the current level if that's higher
 //   toggleMute()
 //   externalChange()  fired when the level or mute changes and it wasn't us
 Singleton {
     id: audio
 
-	// If the default output is a filter-chain EQ (effect_input.X), control the
+    // If the default output is a filter-chain EQ (effect_input.X), control the
     // hardware sink its effect_output.X is pinned to instead (same rule as the
     // sinkvol script behind the volume keys). The EQ stays at 100%; volume and
     // mute live on the device's ports, so a headphone unplug can't blast them.
@@ -40,7 +39,6 @@ Singleton {
 
     readonly property int volume: ready ? Math.round(sink.audio.volume * 100) : 0
     readonly property bool muted: ready ? sink.audio.muted : false
-    property bool dragging: false
 
     signal externalChange()
 

@@ -94,8 +94,7 @@ case "$1" in
         ;;
 esac
 
-
-# --- notification with album art (best effort) ---
+# --- notification (best effort) ---
 notify_cmd || exit 0
 
 # After a skip, give the player up to ~1s to publish the new track, so the
@@ -111,7 +110,6 @@ fi
 title=$(title_now)
 [ -z "$title" ] && exit 0
 artist=$(pc metadata --format '{{artist}}')
-art=$(pc metadata mpris:artUrl)
 [ -z "$state" ] && state=$(pc status)
 
 case "$state" in
@@ -122,16 +120,7 @@ esac
 body=$artist
 [ -n "$state" ] && body="${artist:+$artist · }$state"
 
-icon=audio-x-generic
-case "$art" in
-    https://i.scdn.co/*|https://*.mzstatic.com/*)
-        curl -s --max-filesize 2000000 --connect-timeout 2 "$art" \
-            -o /tmp/current_media_art.png && icon=/tmp/current_media_art.png ;;
-    file://*) icon=${art#file://} ;;
-esac
-
-# App name = the player, cut at the first dot like the bar's "via ..."
-# (firefox.instance_1_3 -> firefox), so the popup reads TRANSMISSION · MPD.
-notify-send -a "${PLAYER%%.*}" -t 2500 -i "$icon" \
+# App name = the player, cut at the first dot (firefox.instance_1_3 -> firefox).
+notify-send -a "${PLAYER%%.*}" -t 2500 \
     -h string:x-canonical-private-synchronous:media \
     "$title" "$body"

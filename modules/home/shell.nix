@@ -3,8 +3,26 @@
 {
   programs.zsh = {
     enable = true;
-    autosuggestion.enable = true;
-    syntaxHighlighting.enable = true;
+    # the terminal is black and white, so these use weight and underlines:
+    # a suggestion is underlined, a command turns bold once it's a real one
+    autosuggestion = {
+      enable = true;
+      highlight = "underline";
+    };
+    syntaxHighlighting = {
+      enable = true;
+      styles = {
+        unknown-token = "none";
+        command = "bold";
+        builtin = "bold";
+        function = "bold";
+        alias = "bold";
+        suffix-alias = "bold";
+        global-alias = "bold";
+        precommand = "bold";
+        path = "none";
+      };
+    };
     history = {
       size = 50000;
       save = 50000;
@@ -23,11 +41,12 @@
     initContent = ''
             bindkey -e                # emacs keys, even if $EDITOR is vim
 
-            # dir in blue; the % turns red when the last command failed
-            PROMPT='%F{blue}%~%f %(?.%#.%F{red}%#%f) '
+            # dir in bold; the % is inverted when the last command failed
+            PROMPT='%B%~%b %(?.%#.%S%#%s) '
 
             # LS_COLORS for ls and the completion menu
-            eval "$(${pkgs.coreutils}/bin/dircolors -b)"
+            # bold: folders   underlined: links   inverted: broken links
+            export LS_COLORS='rs=0:di=1:tw=1:ow=1:st=1:ln=4:or=7:mi=7:ex=0:so=0:pi=0:do=0:bd=0:cd=0:su=0:sg=0:ca=0'
             zstyle ':completion:*' menu select
             zstyle ':completion:*' list-colors ''${(s.:.)LS_COLORS}
 

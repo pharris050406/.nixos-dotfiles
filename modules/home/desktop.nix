@@ -23,6 +23,7 @@ in
     slurp
     satty
     wl-clipboard
+    cliphist
     libnotify
     brightnessctl
     trace

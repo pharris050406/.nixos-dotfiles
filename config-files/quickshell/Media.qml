@@ -49,7 +49,7 @@ Singleton {
         return ps[0];
     }
 
-    // ---------------- state (same API the widgets already use) ----------------
+    // ---------------- state ----------------
     readonly property string status: !player ? ""
         : player.playbackState === MprisPlaybackState.Playing ? "Playing"
         : player.playbackState === MprisPlaybackState.Paused ? "Paused" : "Stopped"
@@ -73,16 +73,11 @@ Singleton {
         : rawLength > 0 ? rawLength
         : trackKey === _knownFor ? _knownLength : 0
 
-    readonly property string sourceId: active ? nameOf(player) : ""      // e.g. "firefox.instance_1_3"
-    readonly property string sourceName: sourceId.split(".")[0]          // e.g. "firefox"
-
     // Position. Reading player.position always gives the current value, but it
     // only announces jumps (seeks, track changes), not the steady ticking. So:
-    //   basePos     last value read; widgets bind to it to know "something moved"
-    //   position    re-read once a second while playing, for text
-    //   estimate()  the playhead right now, for anything smoother
-    property real basePos: 0
-    property real position: 0
+    //   moved       goes up whenever the playhead jumps; bind to it to re-read
+    //   estimate()  the playhead right now
+    property int moved: 0
     property real _seekTarget: -1             // until the player confirms a seek, show where we sent it
     property real _holdUntil: 0
 
@@ -92,16 +87,8 @@ Singleton {
         var p = player.position;
         return length > 0 ? Math.max(0, Math.min(p, length)) : Math.max(0, p);
     }
-    function _sync() {
-        var p = estimate();
-        basePos = p;
-        position = p;
-    }
+    function _sync() { moved++; }
 
-    Timer {
-        interval: 1000; repeat: true; running: media.playing
-        onTriggered: media._sync()
-    }
     Connections {                             // seeks and track changes, from anywhere
         target: media.player
         function onPositionChanged() {

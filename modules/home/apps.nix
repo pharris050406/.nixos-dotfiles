@@ -31,6 +31,40 @@
     })
     vesktop
   ];
+  # PDFs ($mod+z picks one from ~/Documents). Ctrl+R flips the page to
+  # white on black; it always opens as the PDF was made.
+  programs.zathura = {
+    enable = true;
+    options = {
+      font = "JetBrainsMono Nerd Font 10";
+      default-bg = "#000000";
+      default-fg = "#ffffff";
+      statusbar-bg = "#000000";
+      statusbar-fg = "#ffffff";
+      inputbar-bg = "#000000";
+      inputbar-fg = "#ffffff";
+      completion-bg = "#000000";
+      completion-fg = "#ffffff";
+      completion-group-bg = "#000000";
+      completion-group-fg = "#ffffff";
+      completion-highlight-bg = "#ffffff";
+      completion-highlight-fg = "#000000";
+      index-bg = "#000000";
+      index-fg = "#ffffff";
+      index-active-bg = "#ffffff";
+      index-active-fg = "#000000";
+      notification-bg = "#000000";
+      notification-fg = "#ffffff";
+      notification-error-bg = "#ffffff";
+      notification-error-fg = "#000000";
+      notification-warning-bg = "#ffffff";
+      notification-warning-fg = "#000000";
+      render-loading-bg = "#000000";
+      render-loading-fg = "#ffffff";
+      recolor-lightcolor = "#000000";
+      recolor-darkcolor = "#ffffff";
+    };
+  };
   # mail stuff
   programs.thunderbird = {
     enable = true;

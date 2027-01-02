@@ -1,18 +1,19 @@
 #!/bin/sh
-# dfmenu: a dmenu drawn by the Deep Field bar.
+# menu: a dmenu drawn by the bar.
 # Items on stdin, the pick on stdout; exits 1 if you cancel (Esc, click away).
 #
-# Takes wmenu's flags, so in a script `wmenu` can simply become `dfmenu`:
-#   -p PROMPT   heading of the panel        -i   case-insensitive matching
+# Takes wmenu's flags, so in a script `wmenu` can simply become `menu`:
+#   -p PROMPT   shown before the input      -i   case-insensitive matching
 #   -l N        show at most N rows (default 12)
 #   -b -v -f -o -N -n -M -m -S -s           accepted and ignored
-# If the bar isn't running, it hands everything to wmenu instead.
+# If the bar isn't running, it hands everything to wmenu instead (which
+# pkgs/default.nix makes black and white).
 #
-# Talks to Picker.qml over $XDG_RUNTIME_DIR/deepfield-picker.sock with nc
+# Talks to Picker.qml over $XDG_RUNTIME_DIR/qs-menu.sock with nc
 # (OpenBSD netcat, NixOS's default `nc`). See Picker.qml for the protocol.
 # Everything before nc is shell builtins: nc is the only process it starts.
 
-SOCK=${XDG_RUNTIME_DIR:-/tmp}/deepfield-picker.sock
+SOCK=${XDG_RUNTIME_DIR:-/tmp}/qs-menu.sock
 
 # Is the bar up? It leaves its pid next to the socket. No pid, or a dead one
 # (the bar crashed or was stopped): plain wmenu, same arguments.

@@ -1,139 +1,294 @@
-import Quickshell
-import Quickshell.Wayland
 import QtQuick
+import Quickshell
+import Quickshell.I3
+import Quickshell.Wayland
 
-// DEEP FIELD
-// A status bar that's a small piece of sky, with the physics done properly.
+//  1 [2]     5            1:23 / 5:18   Title - Artist     00:48 sat 2 jan  dnd 2     ping  12 ms  vol  45%  cpu  3%  mem  7%  bat 83%
+//  ━━━━━━━━━━━━━━━━━━━━━━━
+// Black and white. Inverted means "look here": the focused workspace, and
+// any readout that's in trouble (cpu or memory pinned, offline, low battery).
+// The line along the bottom is the song; click it to seek.
 //
-//  ★ G2 ◦ ◦ ●☾ ◦ ◯ ⊖ ◦      ◉ Track Title        21:36  22:14 lst        caution · gain · comms · mem · power
-//  ▸━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━▸· · · · · · · · · · · · · · · · · · · · · · · · · ◦
-//
-//  ★  your CPU is a star: load → surface temperature → true blackbody color
-//     and spectral class. Hover it for its Planck spectrum against the Sun's.
-//  ◦  workspaces are planets on fixed orbits. The focused one has a moon;
-//     switching flies a probe between them. Hover for Kepler's numbers.
-//  ◉  now playing is a transmission: track changes are Doppler-shifted.
-//  ▸  the bottom edge is the song's flight path; click it to seek.
-//     It turns red while the master caution lamp is lit.
-//     the clock does UTC, sidereal time, MET and Julian date, and knows the Moon.
-//     the instruments: nominal gain in dB, a comms scope + ping (LOS when
-//     offline), memory as an orbit gauge, a battery cell on laptops.
-//  ✦  behind it all, a seeded starfield, and now and then a meteor.
-//  ›  scripts/dfmenu: a dmenu drawn by the bar (Picker.qml), for any script.
+// Everything has a fixed place: nothing shifts because something else changed.
+// Nothing redraws unless what it shows has changed, and the only thing that
+// ever moves is a title too long to fit.
+// This is also the notification daemon (Popups.qml) and the menu behind
+// $mod+d, $mod+m and $mod+z (Picker.qml, scripts/menu).
 PanelWindow {
     id: bar
 
-    // ---------------- settings ----------------
-    // Ambient motion: the orbiting moon, radio pulse, comms scope, meteors,
-    // Doppler and probe animations. Off on battery unless you change the second line.
-    property bool motion: true
-    property bool motionOnBattery: true
-    // Translucent bar. Pairs with SwayFX: layer_effects "deepfield" blur enable
-    property bool glass: false
-    // Your location, for sidereal time and the Sun's altitude.
-    property real latitude: 34.05
-    property real longitude: -118.25
-    // The live sky on the wallpaper layer. Set false to go back to a static image.
-    property bool liveSky: true
-    // Notifications for sky events over (latitude, longitude): close passes,
-    // new and full moons, eclipses, meteor shower peaks, solstices/equinoxes.
-    // Computed locally. The ephemeris card (hover the clock) lists them either way.
-    property bool skyAlerts: true
-
-    Theme { id: pal }
-
-    readonly property bool moving: motion && (motionOnBattery || !Sys.discharging)
-    Binding { target: Motion; property: "live"; value: bar.moving }
-    Binding { target: Events; property: "latitude"; value: bar.latitude }
-    Binding { target: Events; property: "longitude"; value: bar.longitude }
-    Binding { target: Events; property: "notify"; value: bar.skyAlerts }
-
     anchors { top: true; left: true; right: true }
-    implicitHeight: pal.barHeight                 // Theme.qml: fontSize + barPadding
-    color: glass ? Qt.rgba(pal.background.r, pal.background.g, pal.background.b, pal.barOpacity) : pal.background
-    WlrLayershell.namespace: "deepfield"
+    implicitHeight: Theme.barHeight
+    color: Theme.bg
+    WlrLayershell.namespace: "bar"
 
-    Starfield {
-        anchors.fill: parent
-        theme: pal
-        meteors: bar.moving
+    // ---------------- workspaces ----------------
+    // Ten fixed places; the ones you aren't using are blank.
+    // click: go there   wheel: next/previous   urgent: outlined
+    Row {
+        id: spaces
+        anchors { left: parent.left; leftMargin: 4; verticalCenter: parent.verticalCenter }
+
+        Repeater {
+            model: 10
+            Rectangle {
+                id: space
+                required property int index
+                readonly property var ws: I3.workspaces.values.find(w => w.number === index + 1)
+                readonly property bool focused: ws ? ws.focused : false
+                width: Theme.size + 9
+                height: Theme.size + 5
+                color: focused ? Theme.fg : Theme.bg
+                border.width: ws && ws.urgent ? 1 : 0
+                border.color: Theme.fg
+                Label {
+                    visible: space.ws !== undefined
+                    anchors.centerIn: parent
+                    text: space.index + 1
+                    color: space.focused ? Theme.bg : Theme.fg
+                    font.bold: space.focused
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: space.ws !== undefined
+                    onClicked: I3.dispatch("workspace number " + (space.index + 1))
+                }
+            }
+        }
+    }
+    MouseArea {
+        anchors.fill: spaces
+        acceptedButtons: Qt.NoButton
+        onWheel: w => I3.dispatch(w.angleDelta.y > 0 ? "workspace prev_on_output" : "workspace next_on_output")
     }
 
+    // ---------------- now playing ----------------
+    // left: play/pause   right: next   middle: previous   wheel: 5 s per notch
     Item {
-        id: content
-        anchors { fill: parent; leftMargin: 8; rightMargin: 14; bottomMargin: 3 }
+        id: now
+        visible: Media.active
+        anchors { left: spaces.right; leftMargin: 12; right: clock.left; rightMargin: 24; verticalCenter: parent.verticalCenter }
+        height: Theme.size + 5
 
-        Row {
-            id: leftGroup
-            anchors { left: parent.left; top: parent.top; bottom: parent.bottom }
-            spacing: 18
+        // seconds -> "1:23" or "1:02:03"
+        function stamp(sec) {
+            var s = Math.max(0, Math.floor(sec)), h = Math.floor(s / 3600);
+            var mm = String(Math.floor(s % 3600 / 60)), ss = String(s % 60).padStart(2, "0");
+            return h > 0 ? h + ":" + mm.padStart(2, "0") + ":" + ss : mm + ":" + ss;
+        }
 
-            Orrery {
-                theme: pal
-                height: leftGroup.height
+        // Elapsed / total: bare while playing, boxed while paused. Its place is
+        // wide enough for 59:59 / 59:59, so titles always start at the same
+        // spot; only tracks over an hour need more.
+        Item {
+            id: clockwork
+            readonly property string total: Media.length > 0 ? now.stamp(Media.length) : ""
+            readonly property string elapsed: {
+                song.tick; Media.moved;
+                return now.stamp(Media.estimate()).padStart(total.length);
             }
-            Transmission {
-                id: transmission
-                theme: pal
+            width: cell.advanceWidth * (Media.length >= 3600 ? 17 : 13) + 18
+            height: parent.height
+            TextMetrics { id: cell; text: "0"; font { family: Theme.family; pixelSize: Theme.size } }
+            Rectangle {
+                width: stampText.implicitWidth + 10
+                height: parent.height
+                color: Theme.bg
+                border { width: Media.playing ? 0 : 1; color: Theme.fg }
+                Label {
+                    id: stampText
+                    anchors.centerIn: parent
+                    text: clockwork.elapsed + (clockwork.total !== "" ? " / " + clockwork.total : "")
+                }
+            }
+        }
+        // A title that doesn't fit before the clock rests at its start for a few
+        // seconds, scrolls round once, and rests again. Paused, it holds still
+        // and ends in "…". For no scrolling at all, set `scrolls` to false.
+        Item {
+            id: title
+            property bool scrolls: true
+            readonly property int room: Math.max(0, now.width - x)
+            readonly property int full: Math.ceil(text.implicitWidth)
+            readonly property bool overflows: full > room
+            readonly property int lap: full + strip.spacing
+
+            anchors.left: clockwork.right
+            width: Math.min(full, room)
+            height: parent.height
+            clip: overflows
+
+            Row {
+                id: strip
                 anchors.verticalCenter: parent.verticalCenter
-                // Never run into the clock.
-                maxWidth: Math.max(0, chrono.x - leftGroup.x - transmission.x - 28)
+                spacing: 48
+                Label {
+                    id: text
+                    width: title.overflows && !scroll.running ? title.room : title.full
+                    elide: Text.ElideRight
+                    text: Media.track
+                }
+                // A second copy follows the first. After one lap it sits exactly
+                // where the first one started, so going back to 0 can't be seen.
+                Label { visible: scroll.running; text: Media.track }
+            }
+            SequentialAnimation {
+                id: scroll
+                running: title.scrolls && title.overflows && Media.playing
+                loops: Animation.Infinite
+                onStopped: strip.x = 0
+                PauseAnimation { duration: 4000 }
+                NumberAnimation { target: strip; property: "x"; from: 0; to: -title.lap; duration: title.lap * 25 }   // 40 px/s
+            }
+            Connections {
+                target: Media
+                function onTrackChanged() { if (scroll.running) scroll.restart(); }
             }
         }
-
-        Chronometer {
-            id: chrono
-            theme: pal
-            anchors.centerIn: parent
-            latitude: bar.latitude
-            longitude: bar.longitude
-        }
-
-        Telemetry {
-            id: telemetry
-            theme: pal
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            wifiOpen: wifi.visible
-            // Center the Wi-Fi panel under the instruments (clamped to the screen).
-            onWifiRequested: {
-                var cx = telemetry.mapToItem(null, telemetry.width / 2, 0).x;
-                var rm = bar.width - cx - wifi.implicitWidth / 2;
-                wifi.toggle(Math.round(Math.max(0, Math.min(rm, bar.width - wifi.implicitWidth))));
+        MouseArea {
+            width: title.x + title.width
+            height: parent.height
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: m => {
+                if (m.button === Qt.LeftButton) Media.toggle();
+                else if (m.button === Qt.RightButton) Media.next();
+                else Media.previous();
+            }
+            // A notch is 120 units, but touchpads send it in pieces: add them up.
+            property real turned: 0
+            onWheel: w => {
+                turned += w.angleDelta.y;
+                var notches = Math.trunc(turned / 120);
+                if (notches === 0) return;
+                turned -= notches * 120;
+                Media.nudge(5 * notches);
             }
         }
     }
 
-    Trajectory {
-        theme: pal
+    // ---------------- clock ----------------
+    SystemClock { id: time; precision: SystemClock.Minutes }
+    Row {
+        id: clock
+        anchors.centerIn: parent
+        spacing: 8
+        Label { text: Qt.formatDateTime(time.date, "HH:mm"); font.bold: true }
+        Label { text: Qt.formatDateTime(time.date, "ddd d MMM").toLowerCase() }
+    }
+
+    // ---------------- do not disturb ----------------
+    // Only there while it's on, with how many popups it's holding.
+    // $mod+Shift+d or a click turns it off and shows them.
+    Field {
+        visible: popups.dnd
+        anchors { left: clock.right; leftMargin: 16 }
+        name: "dnd"
+        value: popups.held > 0 ? popups.held : ""
+        MouseArea { anchors.fill: parent; onClicked: popups.toggle() }
+    }
+
+    // ---------------- readouts ----------------
+    Row {
+        anchors { right: parent.right; rightMargin: 4; verticalCenter: parent.verticalCenter }
+        height: Theme.size + 5
+        spacing: 6
+
+        // Hover for your address and the current speeds. It's first in the row
+        // so that it unfolds into empty space and nothing else moves.
+        Field {
+            readonly property bool open: look.hovered && !Net.offline
+            name: Net.offline ? "offline" : open ? Net.address : Net.unreachable ? "no internet" : "ping"
+            value: open ? "↓ " + rate(Net.down) + "  ↑ " + rate(Net.up)
+                 : hot ? "" : (Net.ping < 0 ? "--" : String(Math.round(Net.ping))).padStart(3) + " ms"
+            hot: Net.offline || Net.unreachable
+            HoverHandler { id: look }
+            Binding { target: Net; property: "watching"; value: look.hovered }
+
+            // bytes/s in four characters: "  0K" " 87K" "1.4M" " 32M"
+            function rate(b) {
+                if (b < 0) return "  --";
+                var k = b / 1024, m = k / 1024;
+                return (k < 999.5 ? Math.round(k) + "K" : m < 9.95 ? m.toFixed(1) + "M" : Math.round(m) + "M").padStart(4);
+            }
+        }
+
+        // click: mute   wheel: 5%   Flashes when the volume keys change it.
+        Field {
+            name: "vol"
+            value: !Audio.ready ? "  --" : Audio.muted ? "mute" : String(Audio.volume).padStart(3) + "%"
+            hot: flash.running
+            Timer { id: flash; interval: 900 }
+            Connections {
+                target: Audio
+                function onExternalChange() { flash.restart(); }
+            }
+            MouseArea {
+                anchors.fill: parent
+                onClicked: Audio.toggleMute()
+                onWheel: w => Audio.setVolume(Audio.volume + (w.angleDelta.y > 0 ? 5 : -5))
+            }
+        }
+
+        Field { name: "cpu"; value: String(Sys.cpu).padStart(3) + "%"; hot: Sys.cpuHot }
+        Field { name: "mem"; value: String(Sys.mem).padStart(3) + "%"; hot: Sys.memHot }
+
+        // laptops only; + is charging; hover for the time left
+        Field {
+            visible: Sys.hasBattery
+            name: "bat"
+            value: (left.hovered && Sys.timeLeft !== "" ? Sys.timeLeft : (Sys.charging ? "+" : "") + Sys.battery + "%").padStart(5)
+            hot: Sys.batteryLow
+            HoverHandler { id: left }
+        }
+    }
+
+    // ---------------- the song, along the bottom edge ----------------
+    Item {
+        id: song
+        visible: Media.active && Media.length > 0
         anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-    }
+        height: 5
 
-    // Notification popups (this bar is also the notification daemon).
-    Signals {
-        screen: bar.screen
-        theme: pal
-    }
-
-    // Tonight's sky over (latitude, longitude), on the wallpaper layer.
-    LazyLoader {
-        active: bar.liveSky
-        Sky {
-            screen: bar.screen
-            theme: pal
-            latitude: bar.latitude
-            longitude: bar.longitude
+        property int tick: 0
+        Timer {
+            // one pixel of line at a time, and often enough for the seconds
+            interval: Media.length > 0 ? Math.max(50, Math.min(250, Media.length * 1000 / Math.max(1, song.width))) : 250
+            repeat: true
+            running: Media.playing
+            onTriggered: song.tick++
+        }
+        Rectangle {
+            anchors { left: parent.left; bottom: parent.bottom }
+            height: seek.containsMouse ? 3 : 1
+            width: {
+                song.tick; Media.moved;               // re-read the playhead when either changes
+                return song.visible ? Math.round(song.width * Media.estimate() / Media.length) : 0;
+            }
+            color: Theme.fg
+            clip: true
+            // dashed while paused
+            Repeater {
+                model: Media.playing ? 0 : Math.ceil(song.width / 12)
+                Rectangle { required property int index; x: 7 + 12 * index; width: 5; height: 3; color: Theme.bg }
+            }
+        }
+        MouseArea {
+            id: seek
+            anchors.fill: parent
+            hoverEnabled: true
+            onClicked: m => Media.seek(m.x / width * Media.length)
+        }
+        // where you'd land
+        Field {
+            anchors.verticalCenter: undefined
+            visible: seek.containsMouse
+            x: Math.max(0, Math.min(song.width - width, Math.round(seek.mouseX - width / 2)))
+            y: -height
+            hot: true
+            value: now.stamp(seek.mouseX / Math.max(1, song.width) * Media.length)
         }
     }
 
-    // The bar's dmenu: scripts/dfmenu pipes lists in, gets the pick back.
-    Picker {
-        screen: bar.screen
-        theme: pal
-    }
-
-    WifiPanel {
-        id: wifi
-        screen: bar.screen
-        theme: pal
-    }
+    Popups { id: popups; screen: bar.screen }
+    Picker { screen: bar.screen }
 }

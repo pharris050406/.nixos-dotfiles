@@ -4,23 +4,22 @@ import Quickshell.Io
 import Quickshell.Wayland
 
 // The bar's own dmenu. Scripts don't talk to this directly: they pipe their
-// list into scripts/dfmenu, which takes wmenu's flags and prints the choice.
+// list into scripts/menu, which takes wmenu's flags and prints the choice.
 //
-// Under the hood it's a Unix socket at $XDG_RUNTIME_DIR/deepfield-picker.sock.
+// Under the hood it's a Unix socket at $XDG_RUNTIME_DIR/qs-menu.sock.
 // A client sends   <prompt> TAB <"i" for case-insensitive> TAB <rows> 0x1D
 //                  <items, one per line> 0x1D
 // and gets back the chosen line, or nothing if it was cancelled.
 // The panel appears once the list is in, already at its final size, so it
 // opens in one frame. A list that takes longer than 150 ms opens it anyway,
-// saying "receiving…". A new request replaces one that's still open (that one
+// empty. A new request replaces one that's still open (that one
 // gets nothing back).
-// Next to the socket, <socket>.pid holds the bar's pid: dfmenu checks that
+// Next to the socket, <socket>.pid holds the bar's pid: menu checks that
 // instead of test-connecting, which saves starting a process on every open.
 PanelWindow {
     id: picker
 
-    property Theme theme
-    readonly property string socketPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/deepfield-picker.sock"
+    readonly property string socketPath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/qs-menu.sock"
     property Socket client: null
 
     visible: false
@@ -33,13 +32,12 @@ PanelWindow {
     color: "transparent"
 
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "deepfield-picker"
+    WlrLayershell.namespace: "menu"
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     PickerView {
         id: view
         width: parent.width
-        theme: picker.theme
         onAccepted: text => picker.finish(text)
         onCanceled: picker.finish(null)
     }
@@ -89,7 +87,7 @@ PanelWindow {
         server.active = true;
     }
 
-    // Click anywhere else to cancel, like the Wi-Fi panel.
+    // Click anywhere else to cancel.
     PanelWindow {
         screen: picker.screen
         visible: picker.visible
@@ -98,7 +96,7 @@ PanelWindow {
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "deepfield-picker-backdrop"
+        WlrLayershell.namespace: "menu-backdrop"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         MouseArea {
             anchors.fill: parent
@@ -107,7 +105,7 @@ PanelWindow {
         }
     }
 
-    // The bar's pid, for dfmenu's is-it-alive check. $PPID of this shell is
+    // The bar's pid, for menu's is-it-alive check. $PPID of this shell is
     // Quickshell itself.
     Process {
         running: true

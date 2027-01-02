@@ -1,4 +1,4 @@
-# sway: behaviour lives here, looks in deepfield.conf.
+# sway: behaviour lives here, looks in theme.conf.
 # Host-specific bits (cursor, extra keys) come from /etc/sway/config.d/,
 # written by hosts/<name>/default.nix, and are included last so they win.
 
@@ -8,7 +8,7 @@ set $down j
 set $up k
 set $right l
 set $term foot
-set $menu ~/.config/quickshell/scripts/dfmenu-run
+set $menu ~/.config/quickshell/scripts/menu-run
 set $browser helium
 set $media ~/.config/quickshell/scripts/media-ctl.sh
 
@@ -18,11 +18,13 @@ set $media ~/.config/quickshell/scripts/media-ctl.sh
 exec "dbus-update-activation-environment --systemd WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=sway && systemctl --user start sway-session.target"
 exec qs
 exec autotiling
+exec ~/.config/sway/scripts/clip-menu.sh watch
 
 # ---------------- basics ----------------
 bindsym $mod+Return exec $term
 bindsym $mod+d exec $menu
 bindsym $mod+Shift+b exec $browser
+bindsym $mod+Shift+d exec qs ipc call dnd toggle
 bindsym $mod+Shift+q kill
 bindsym $mod+Shift+c reload
 bindsym $mod+Shift+e exec swaynag -t warning -m 'Exit sway?' -B 'Exit' 'swaymsg exit'
@@ -113,6 +115,8 @@ bindsym --locked XF86AudioNext exec $media next
 bindsym --locked XF86AudioPrev exec $media previous
 bindsym XF86AudioMedia exec $media cycle
 bindsym $mod+m exec ~/.config/sway/scripts/music-menu.sh
+bindsym $mod+z exec ~/.config/sway/scripts/pdf-menu.sh
+bindsym $mod+Shift+v exec ~/.config/sway/scripts/clip-menu.sh
 
 bindsym --locked XF86MonBrightnessDown exec brightnessctl set 5%-
 bindsym --locked XF86MonBrightnessUp exec brightnessctl set 5%+
@@ -135,5 +139,5 @@ bindsym $mod+Ctrl+g exec ~/.config/sway/scripts/gauges.sh reset
 # ---------------- window rules ----------------
 for_window [class="Terraria.bin.x86_64"] floating enable, fullscreen enable
 
-include ~/.config/sway/deepfield.conf
+include ~/.config/sway/theme.conf
 include /etc/sway/config.d/*
